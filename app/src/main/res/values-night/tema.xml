@@ -1,0 +1,6 @@
+<resources><style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/serit</item>
+    <item name="android:statusBarColor">@color/serit</item>
+    <item name="android:navigationBarColor">@color/serit</item>
+    <item name="android:windowLightStatusBar">false</item>
+</style></resources>

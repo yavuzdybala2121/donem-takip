@@ -1,0 +1,25 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "tr.donemtakip.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "tr.donemtakip.app"
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv("SURUM_NO") ?: "1") as Integer)
+        versionName "1." + (System.getenv("SURUM_NO") ?: "0")
+    }
+    signingConfigs {
+        yayin {
+            // Anahtar depoda durmaz. GitHub'daki IMZA gizli değerinden gelir.
+            storeFile file(System.getenv("IMZA_DOSYA") ?: "yok.p12")
+            storeType "pkcs12"
+            storePassword System.getenv("IMZA_SIFRE") ?: ""
+            keyAlias "donemtakip"
+            keyPassword System.getenv("IMZA_SIFRE") ?: ""
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.yayin } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

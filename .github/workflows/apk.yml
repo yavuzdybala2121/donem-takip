@@ -1,0 +1,49 @@
+name: APK yap
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Imza anahtarini hazirla
+        env:
+          IMZA: ${{ secrets.IMZA }}
+        run: |
+          if [ -z "$IMZA" ]; then
+            echo "IMZASIZ=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # Ilk satir sifre, kalani anahtar
+          SIFRE=$(printf '%s\n' "$IMZA" | tr -d '\r' | sed -n 1p)
+          echo "::add-mask::$SIFRE"
+          printf '%s\n' "$IMZA" | tr -d '\r' | sed 1d | base64 -d > "$RUNNER_TEMP/imza.p12"
+          echo "IMZA_DOSYA=$RUNNER_TEMP/imza.p12" >> "$GITHUB_ENV"
+          echo "IMZA_SIFRE=$SIFRE" >> "$GITHUB_ENV"
+      - name: Derle
+        env:
+          SURUM_NO: ${{ github.run_number }}
+        run: |
+          if [ -n "$IMZASIZ" ]; then
+            gradle --no-daemon :app:assembleDebug
+            echo "::error::Kod derlendi ama IMZA gizli degeri yok, APK yayinlanmadi. Settings > Secrets and variables > Actions bolumunden ekleyip Re-run jobs de."
+            exit 1
+          fi
+          gradle --no-daemon :app:assembleRelease
+      - name: Indirme sayfasina koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NO: ${{ github.run_number }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk donem-takip.apk
+          gh release delete "v1.$NO" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v1.$NO" donem-takip.apk --target "$GITHUB_SHA" --title "Dönem Takip 1.$NO" --notes "Android 8 ve üzeri. donem-takip.apk dosyasını telefona indirip aç."
